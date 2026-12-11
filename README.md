@@ -95,6 +95,6 @@ gitignored and are not committed.
 
 ## License
 
-The viewer code is BSD-2-Clause, matching Inox2D. The Inox2D
+The viewer code is LGPL-3.0 (see `LICENSE`). The Inox2D
 submodule keeps its own license (see `crates/inox2d/LICENSE`).
 The Aka example puppet is CC-BY 4.0 by its original author.

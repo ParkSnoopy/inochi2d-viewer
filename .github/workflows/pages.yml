@@ -36,7 +36,7 @@ jobs:
             --strip-components=1 wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Build with trunk
-        run: trunk build --release --public-url "${{ github.event.repository.html_url }}/"
+        run: trunk build --release --public-url "/inochi2d/viewer/"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
