@@ -272,9 +272,10 @@ html, body {
 .toggle input { position: absolute; opacity: 0; pointer-events: none; }
 
 .sw {
-  width: 26px;
-  height: 15px;
+  width: 44px;
+  height: 24px;
   border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
   background: var(--surface-strong);
   position: relative;
   transition: background 140ms ease;
@@ -286,15 +287,16 @@ html, body {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 11px;
-  height: 11px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--canvas);
+  box-shadow: 0 1px 3px rgba(24, 29, 38, 0.25);
   transition: transform 140ms ease, background 140ms ease;
 }
 
-.toggle input:checked + .sw { background: var(--primary); }
-.toggle input:checked + .sw::after { transform: translateX(11px); background: var(--on-primary); }
+.toggle input:checked + .sw { background: var(--signature-forest); border-color: var(--signature-forest); }
+.toggle input:checked + .sw::after { transform: translateX(20px); background: var(--on-primary); }
 .toggle input:checked ~ span:not(.sw) { color: var(--ink); }
 .toggle input:focus-visible + .sw { outline: 2px solid var(--info-border); outline-offset: 2px; }
 
