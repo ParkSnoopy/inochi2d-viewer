@@ -81,7 +81,8 @@ impl Scene {
         let gl = glow::Context::from_webgl2_context(webgl.clone());
 
         unsafe {
-            gl.clear_color(0.0, 0.0, 0.0, 0.0);
+            // Match the light Airtable canvas behind the transparent WebGL stage.
+            gl.clear_color(1.0, 1.0, 1.0, 0.0);
         }
 
         Ok(Self {
