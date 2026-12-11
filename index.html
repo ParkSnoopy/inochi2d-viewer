@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Inochi2D Viewer</title>
+  <link data-trunk rel="rust" />
+  <link data-trunk rel="css" href="style.css" />
+  <link data-trunk rel="copy-file" href="ui.js" />
+  <link data-trunk rel="copy-dir" href="assets" />
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="logo">◈</span>
+      <span>INOCHI<b>2D</b></span>
+      <em>VIEWER</em>
+    </div>
+    <div class="model-line">
+      <span id="model-name">No puppet loaded</span>
+      <i></i>
+      <span id="model-meta">drop an .inp or .inx file</span>
+    </div>
+    <div class="actions">
+      <button id="btn-open" class="btn primary">Open puppet</button>
+      <button id="btn-example" class="btn">Example</button>
+      <button id="btn-fit" class="btn ghost" title="Frame the puppet (double-click the stage)">Fit</button>
+      <button id="btn-panel" class="btn ghost only-mobile">Params</button>
+    </div>
+  </header>
+
+  <aside class="panel glass" id="panel">
+    <div class="panel-head">
+      <div class="eyebrow">Puppet</div>
+      <h1 id="p-name">No puppet</h1>
+      <div class="meta" id="p-meta">Load an Inochi2D puppet to inspect its rig.</div>
+      <div class="chips" id="p-chips"></div>
+    </div>
+
+    <div class="section">
+      <div class="eyebrow">Motion</div>
+      <label class="toggle"><input type="checkbox" id="tg-motion" checked /><span class="sw"></span>Idle animation</label>
+      <label class="toggle"><input type="checkbox" id="tg-follow" checked /><span class="sw"></span>Follow cursor</label>
+      <label class="toggle"><input type="checkbox" id="tg-blink" checked /><span class="sw"></span>Auto blink</label>
+    </div>
+
+    <div class="section params-section">
+      <div class="params-head">
+        <div class="eyebrow">Parameters <span id="param-count"></span></div>
+        <button id="btn-reset" class="btn tiny">Reset all</button>
+      </div>
+      <input id="search" class="search" type="search" placeholder="Filter parameters" spellcheck="false" />
+      <div id="params" class="params"></div>
+    </div>
+  </aside>
+
+  <div class="hud glass">
+    <span id="hud-fps">-- fps</span>
+    <i></i>
+    <span id="hud-zoom">--%</span>
+    <i></i>
+    <span id="hud-nodes">--</span>
+    <span class="hint">drag to pan · wheel to zoom · double-click to fit</span>
+  </div>
+
+  <div id="drop" class="drop">
+    <div class="drop-card">
+      <b>Drop a puppet</b>
+      <span>.inp or .inx · Inochi2D</span>
+    </div>
+  </div>
+
+  <div id="loading" class="loading hidden">
+    <div class="spinner"></div>
+    <span id="loading-text">Loading puppet…</span>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <input id="file" type="file" accept=".inp,.inx" hidden />
+
+  <script type="module" src="./ui.js"></script>
+</body>
+</html>
