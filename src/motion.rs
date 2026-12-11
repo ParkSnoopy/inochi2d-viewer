@@ -187,17 +187,17 @@ impl Motion {
 
         if let Some(i) = channels.head {
             let param = &rig.params[i];
-            // Model pitch is positive downwards, cursor y is positive upwards.
+            // Inochi2D pitch is positive up: cursor below center looks down.
             out.push((
                 param.name.as_str(),
-                param.scaled_norm(vec2(self.head.x, -self.head.y)),
+                param.scaled_norm(vec2(self.head.x, self.head.y)),
             ));
         }
         if let Some(i) = channels.body {
             let param = &rig.params[i];
             out.push((
                 param.name.as_str(),
-                param.scaled_norm(vec2(self.body.x, -self.body.y)),
+                param.scaled_norm(vec2(self.body.x, self.body.y)),
             ));
         }
         if let Some(i) = channels.head_roll {
@@ -230,14 +230,14 @@ impl Motion {
             let param = &rig.params[i];
             out.push((
                 param.name.as_str(),
-                param.scaled_norm(vec2(self.gaze.x, -self.gaze.y)),
+                param.scaled_norm(vec2(self.gaze.x, self.gaze.y)),
             ));
         }
         if let Some(i) = channels.gaze_r {
             let param = &rig.params[i];
             out.push((
                 param.name.as_str(),
-                param.scaled_norm(vec2(self.gaze.x, -self.gaze.y)),
+                param.scaled_norm(vec2(self.gaze.x, self.gaze.y)),
             ));
         }
         if let Some(i) = channels.breath {
