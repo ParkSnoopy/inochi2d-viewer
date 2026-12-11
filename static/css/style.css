@@ -362,6 +362,8 @@ html, body {
 }
 
 .param.manual { border-color: var(--info-border); background: var(--surface-soft); }
+.param a { color: var(--link); }
+.param a:active { color: var(--link-active); }
 .param.hidden { display: none; }
 
 .param-top {
@@ -370,6 +372,15 @@ html, body {
   justify-content: space-between;
   gap: 8px;
 }
+
+.panel-dark {
+  background: var(--surface-dark);
+  border-color: var(--surface-dark);
+  color: var(--on-primary);
+}
+
+.panel-dark .eyebrow,
+.panel-dark .meta { color: var(--on-primary); }
 
 .param-name {
   color: var(--body);
@@ -580,6 +591,21 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.success {
+  border-color: var(--success-border);
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.success .chip { border-color: var(--success-border); }
+.thumb-success { background: var(--success); }
+.thumb-forest { background: var(--signature-forest); }
+.thumb-dark { background: var(--surface-dark-elevated); }
+.thumb-peach { background: var(--signature-peach); }
+.thumb-mint { background: var(--signature-mint); }
+.thumb-yellow { background: var(--signature-yellow); }
+.thumb-mustard { background: var(--signature-mustard); }
 
 /* ---------- responsive ---------- */
 
