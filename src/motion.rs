@@ -99,6 +99,8 @@ impl Motion {
         *self = Self {
             rng,
             flags: self.flags,
+            pointer: self.pointer,
+            pointer_active: self.pointer_active,
             next_blink: if studio { 2.2 } else { 1.4 },
             ..Self::new()
         };

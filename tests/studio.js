@@ -1,10 +1,13 @@
 // Run in the viewer page with a fresh Viewer and the bytes of a Studio export.
 // Reference: Studio cursor (1, 0.5), default physics, 12 frames at 60 Hz after reset.
 function checkStudio(viewer, bytes, name) {
+	viewer.pointer(1, 0.5, true);
 	const model = JSON.parse(viewer.load(bytes, name));
 	viewer.frame(0);
-	viewer.pointer(1, 0.5, true);
 	for (let frame = 1; frame <= 12; frame++) viewer.frame(frame / 60);
+	const pose = viewer.values_json();
+	viewer.frame(12 / 60);
+	if (viewer.values_json() !== pose) throw new Error(`${name}: repeated frame changed pose`);
 	const { values } = JSON.parse(viewer.values_json());
 	const expected = {
 		"Head:: Yaw-Pitch": [0.65385318, 0.24519494],

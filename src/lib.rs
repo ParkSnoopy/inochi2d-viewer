@@ -70,6 +70,10 @@ impl Viewer {
 
     /// Advance and draw one frame. `time` is the animation frame timestamp in seconds.
     pub fn frame(&mut self, time: f64) {
+        // A repeated timestamp would reset the puppet without advancing its pose.
+        if time <= self.last_time {
+            return;
+        }
         let dt = if self.last_time < 0.0 {
             0.0
         } else {
