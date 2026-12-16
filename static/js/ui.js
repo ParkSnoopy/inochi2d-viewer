@@ -87,8 +87,11 @@ function loop(time) {
 
 function resizeCanvas() {
 	if (!viewer) return;
-	const ratio = Math.min(window.devicePixelRatio || 1, 2);
 	const rect = canvas.getBoundingClientRect();
+	// Composite textures share the canvas dimensions.
+	const gl = canvas.getContext("webgl2");
+	const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+	const ratio = Math.min(window.devicePixelRatio || 1, 2, limit / Math.max(rect.width, rect.height));
 	const width = Math.max(1, Math.round(rect.width * ratio));
 	const height = Math.max(1, Math.round(rect.height * ratio));
 	if (canvas.width !== width || canvas.height !== height) {
@@ -96,12 +99,11 @@ function resizeCanvas() {
 		canvas.height = height;
 		viewer.resize();
 	}
-	fitInsets();
+	fitInsets(ratio);
 }
 
-function fitInsets() {
+function fitInsets(ratio) {
 	if (!viewer) return;
-	const ratio = Math.min(window.devicePixelRatio || 1, 2);
 	const x = rectOf(ui.panel).right * ratio;
 	const y = rectOf(document.querySelector(".topbar")).bottom * ratio;
 	viewer.set_insets(Math.max(0, x), Math.max(0, y));

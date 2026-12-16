@@ -38,3 +38,27 @@ function checkStudio(viewer, bytes, name) {
 	}
 	return model.name;
 }
+
+// Exercise the same viewer twice with a small export and an oversized one.
+function checkTextureLimit(viewer, first, second, limit = 2048) {
+	const gl = document.querySelector("#stage").getContext("webgl2");
+	const { getParameter, texImage2D } = gl;
+	let scaled = false;
+	gl.getParameter = key => key === gl.MAX_TEXTURE_SIZE ? limit : getParameter.call(gl, key);
+	gl.texImage2D = function (...args) {
+		if (args[8]) {
+			const size = Math.max(args[3], args[4]);
+			if (size > limit) throw new Error(`Oversized texture: ${size}`);
+			scaled ||= size === limit;
+		}
+		return texImage2D.apply(gl, args);
+	};
+	try {
+		checkStudio(viewer, first, "first.inp");
+		checkStudio(viewer, second, "second.inx");
+		if (!scaled || gl.getError() !== gl.NO_ERROR) throw new Error("Texture limit check failed");
+	} finally {
+		gl.getParameter = getParameter;
+		gl.texImage2D = texImage2D;
+	}
+}
