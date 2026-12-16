@@ -192,8 +192,6 @@ function applyModel(info) {
 
 	buildParams(JSON.parse(viewer.params_json()));
 	viewer.resize();
-	viewer.fit();
-	requestAnimationFrame(() => viewer?.fit());
 }
 
 function buildParams(params) {
@@ -373,15 +371,17 @@ function wireUi() {
 
 	ui.search.addEventListener("input", filterRows);
 
-	canvas.addEventListener("pointermove", (event) => {
+	window.addEventListener("pointermove", (event) => {
 		if (!viewer) return;
-		const rect = canvas.getBoundingClientRect();
-		const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-		const ny = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+		if (event.pointerType === "touch" && event.target !== canvas) return;
+		const nx = (event.clientX / window.innerWidth) * 2 - 1;
+		const ny = 1 - (event.clientY / window.innerHeight) * 2;
 		viewer.pointer(nx, ny, true);
+	});
 
-		if (drag) {
-			const scale = canvas.width / rect.width;
+	canvas.addEventListener("pointermove", (event) => {
+		if (viewer && drag) {
+			const scale = canvas.width / canvas.getBoundingClientRect().width;
 			const dx = (event.clientX - drag.x) * scale;
 			const dy = (event.clientY - drag.y) * scale;
 			drag.x = event.clientX;
@@ -409,7 +409,7 @@ function wireUi() {
 	canvas.addEventListener("pointerup", endPointer);
 	canvas.addEventListener("pointercancel", endPointer);
 
-	canvas.addEventListener("pointerleave", () => viewer?.pointer(0, 0, false));
+	document.documentElement.addEventListener("pointerleave", () => viewer?.pointer(0, 0, false));
 
 	canvas.addEventListener(
 		"wheel",

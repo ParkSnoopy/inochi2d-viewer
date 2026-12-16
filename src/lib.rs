@@ -1,6 +1,7 @@
 mod motion;
 mod rig;
 mod scene;
+mod studio;
 
 use std::fmt::Write as _;
 
@@ -57,12 +58,12 @@ impl Viewer {
     pub fn load(&mut self, bytes: &[u8], name: &str) -> Result<String, JsValue> {
         let file = name.rsplit('/').next().unwrap_or(name);
         let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
-        let loaded = self
+        let rig = self
             .scene
             .load(bytes, stem)
             .map_err(|e| JsValue::from_str(&e))?;
-        self.rig = Some(Rig::new(loaded.params));
-        self.motion.reset();
+        self.motion.reset(rig.studio.is_some());
+        self.rig = Some(rig);
         self.last_time = -1.0;
         Ok(self.model_json())
     }
@@ -79,12 +80,12 @@ impl Viewer {
             self.smooth_dt = self.smooth_dt.mul_add(0.9, dt * 0.1);
         }
 
-        let Some(rig) = self.rig.as_ref() else {
+        let Some(rig) = self.rig.as_mut() else {
             self.scene.clear();
             return;
         };
-        let values = self.motion.update(dt, rig);
-        self.scene.render(dt, |puppet| rig.apply(puppet, &values));
+        self.scene
+            .render(dt, |puppet| rig.apply(puppet, &mut self.motion, dt));
     }
 
     /// Parameter metadata for the model, as used by the side panel.

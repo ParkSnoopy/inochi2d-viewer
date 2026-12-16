@@ -45,6 +45,19 @@ Each channel is optional, so a partially rigged puppet still
 animates what it has. Parameters named for physics are left to
 the physics step and are never overridden by idle motion.
 
+For LangCore Studio exports, the viewer uses Studio's cursor response,
+blink timing, breathing and coupled springs. It selects channels from
+the exported rig, not the character name. Other rigs and unknown
+physics bindings use the puppet's native physics. Studio exports store
+sampled poses, not the original continuous deformation functions or
+all shader effects, so combined poses can differ from the preview.
+
+To check a Studio export, run `tests/studio.js` as a browser DevTools
+snippet on the viewer page. In a fresh tab with the default controls,
+call `checkStudio(window.viewer, bytes, name)` with a `Uint8Array` and
+the filename. The check replaces the current puppet and compares its
+motion with a recorded Studio cursor response.
+
 ## Notes on this viewer
 
 - **Mouth rest pose.** Many puppets are exported with the mouth
@@ -72,6 +85,8 @@ bindings"):
   offset), so opacity-keyframed expressions render correctly.
 - `physics_param_names()` exposes which parameters the physics
   step drives, plus param get accessors the viewer uses.
+- The OpenGL renderer uses mipmaps when the model allows smoothing
+  and clamps texture edges with a WebGL-compatible mode.
 
 See `crates/inox2d` history for the diff.
 
@@ -83,6 +98,7 @@ See `crates/inox2d` history for the diff.
 | `src/scene.rs` | GL context, puppet loading, camera, render loop |
 | `src/rig.rs` | Parameter metadata and the channel resolver |
 | `src/motion.rs` | Procedural idle animation (breath, blink, saccades) |
+| `src/studio.rs` | Studio rig detection and coupled physics |
 | `static/js/ui.js` | DOM controls: file picker, sliders, HUD, toasts |
 | `templates/index.html`, `static/css/style.css` | Page shell and styles |
 | `crates/inox2d` | Inox2D submodule (patched locally, see above) |

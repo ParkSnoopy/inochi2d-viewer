@@ -17,7 +17,7 @@ use inox2d_opengl::OpenglRenderer;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{HtmlCanvasElement, WebGl2RenderingContext};
 
-use crate::rig::ParamInfo;
+use crate::rig::Rig;
 
 #[derive(Clone)]
 pub struct ModelInfo {
@@ -27,10 +27,6 @@ pub struct ModelInfo {
     pub version: String,
     pub nodes: usize,
     pub textures: usize,
-}
-
-pub struct Loaded {
-    pub params: Vec<ParamInfo>,
 }
 
 /// A loaded puppet plus everything needed to draw it on one canvas.
@@ -80,11 +76,6 @@ impl Scene {
             .map_err(|_| "Could not use the WebGL2 context".to_string())?;
         let gl = glow::Context::from_webgl2_context(webgl.clone());
 
-        unsafe {
-            // Match the light Airtable canvas behind the transparent WebGL stage.
-            gl.clear_color(1.0, 1.0, 1.0, 0.0);
-        }
-
         Ok(Self {
             gl,
             webgl,
@@ -103,12 +94,12 @@ impl Scene {
     }
 
     /// Parse a puppet and prepare it for transforms, params, physics and rendering.
-    pub fn load(&mut self, bytes: &[u8], fallback_name: &str) -> Result<Loaded, String> {
+    pub fn load(&mut self, bytes: &[u8], fallback_name: &str) -> Result<Rig, String> {
         let mut model = parse_inp(bytes).map_err(|e| format!("Could not parse puppet: {e}"))?;
         model.puppet.init_transforms();
         model.puppet.init_rendering();
         model.puppet.init_params();
-        model.puppet.init_physics();
+        let rig = Rig::new(&mut model.puppet);
 
         let info = ModelInfo {
             name: model
@@ -124,14 +115,6 @@ impl Scene {
             nodes: model.puppet.node_count(),
             textures: model.textures.len(),
         };
-
-        let physics = model.puppet.physics_param_names();
-        let mut params: Vec<ParamInfo> = model
-            .puppet
-            .params()
-            .map(|p| ParamInfo::from_param(p, physics.contains(&p.name)))
-            .collect();
-        params.sort_by(|a, b| a.name.cmp(&b.name));
 
         let gl = glow::Context::from_webgl2_context(self.webgl.clone());
         let mut renderer = OpenglRenderer::new(gl, &model)
@@ -150,7 +133,7 @@ impl Scene {
         self.camera_pos = Vec2::ZERO;
         self.camera_scale = 0.3;
 
-        Ok(Loaded { params })
+        Ok(rig)
     }
 
     /// Match the drawing buffer to the canvas backing store, which the page keeps at device resolution.
@@ -175,22 +158,20 @@ impl Scene {
             return;
         }
 
-        let (Some(puppet), Some(renderer)) = (self.puppet.as_mut(), self.renderer.as_mut()) else {
-            self.clear();
-            return;
-        };
-
         if !self.probed
+            && let (Some(puppet), Some(renderer)) = (&mut self.puppet, &self.renderer)
             && let Some(bounds) = probe(puppet, renderer)
         {
             self.bounds = Some(bounds);
             self.probed = true;
-            self.fitted = true;
-            let (scale, pos) = fit_camera(bounds, self.viewport);
-            self.camera_scale = scale;
-            self.camera_pos = pos;
+            self.fit();
         }
 
+        // The bounds probe and consecutive draws can share one WebGL drawing buffer.
+        self.clear();
+        let (Some(puppet), Some(renderer)) = (self.puppet.as_mut(), self.renderer.as_mut()) else {
+            return;
+        };
         renderer.inner.camera.position = self.camera_pos;
         renderer.inner.camera.scale = Vec2::splat(self.camera_scale);
 
@@ -281,15 +262,6 @@ impl Scene {
         self.camera_pos += vec2(dx, dy) / self.camera_scale;
         self.fitted = false;
     }
-}
-
-fn fit_camera(bounds: (Vec2, Vec2), viewport: (u32, u32)) -> (f32, Vec2) {
-    let size = (bounds.1 - bounds.0).max(Vec2::splat(1.0));
-    let viewport = viewport_vec2(viewport);
-    let margin = 1.15;
-    let scale = (viewport.x / (size.x * margin)).min(viewport.y / (size.y * margin));
-    let center = (bounds.0 + bounds.1) * 0.5;
-    (scale.clamp(0.005, 50.0), -center)
 }
 
 #[expect(

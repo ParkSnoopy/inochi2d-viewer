@@ -3,6 +3,8 @@ use std::collections::HashMap;
 use glam::{Vec2, vec2};
 use inox2d::{params::Param, puppet::Puppet};
 
+use crate::{motion::Motion, studio::Studio};
+
 /// One puppet parameter, with the bounds and default the model declares.
 #[derive(Clone)]
 pub struct ParamInfo {
@@ -159,6 +161,7 @@ fn register_eye<T: Copy>(
 
 /// The loaded puppet's parameter table plus the user's manual overrides.
 pub struct Rig {
+    pub studio: Option<Studio>,
     pub params: Vec<ParamInfo>,
     pub channels: Channels,
     overrides: HashMap<String, Vec2>,
@@ -167,7 +170,17 @@ pub struct Rig {
 }
 
 impl Rig {
-    pub fn new(params: Vec<ParamInfo>) -> Self {
+    pub fn new(puppet: &mut Puppet) -> Self {
+        let physics = puppet.physics_param_names();
+        let studio = Studio::detect(puppet, &physics);
+        if studio.is_none() {
+            puppet.init_physics();
+        }
+        let mut params: Vec<_> = puppet
+            .params()
+            .map(|p| ParamInfo::from_param(p, physics.contains(&p.name)))
+            .collect();
+        params.sort_by(|a, b| a.name.cmp(&b.name));
         let channels = Channels::detect(&params);
         let mut rest = Vec::new();
         if let Some(i) = channels.mouth {
@@ -177,6 +190,7 @@ impl Rig {
             rest.push((param.name.clone(), closed));
         }
         Self {
+            studio,
             params,
             channels,
             overrides: HashMap::new(),
@@ -219,19 +233,22 @@ impl Rig {
 
     /// Push the motion values, then the manual overrides, into the puppet for this frame.
     ///
-    /// Physics-driven parameters are skipped: `end_frame()` overwrites them.
-    pub fn apply(&self, puppet: &mut Puppet, motion: &[(&str, Vec2)]) {
+    /// The physics driver reads the final pose, including manual overrides.
+    pub fn apply(&mut self, puppet: &mut Puppet, motion: &mut Motion, dt: f32) {
         let Some(ctx) = puppet.param_ctx.as_mut() else {
             return;
         };
         for (name, value) in &self.rest {
             let _ = ctx.set(name, *value);
         }
-        for (name, value) in motion {
-            let _ = ctx.set(name, *value);
+        for (name, value) in motion.update(dt, self) {
+            let _ = ctx.set(name, value);
         }
         for (name, value) in &self.overrides {
             let _ = ctx.set(name, *value);
+        }
+        if let Some(studio) = &mut self.studio {
+            studio.step(ctx, dt);
         }
     }
 }

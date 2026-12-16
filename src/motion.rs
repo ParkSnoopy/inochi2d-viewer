@@ -94,12 +94,12 @@ impl Motion {
         }
     }
 
-    pub fn reset(&mut self) {
+    pub fn reset(&mut self, studio: bool) {
         let rng = std::mem::replace(&mut self.rng, Rng(0x9e37_79b9));
         *self = Self {
             rng,
-            next_blink: 1.4,
-            blink_start: -1.0,
+            flags: self.flags,
+            next_blink: if studio { 2.2 } else { 1.4 },
             ..Self::new()
         };
     }
@@ -116,11 +116,14 @@ impl Motion {
 
     /// Advance the animation by `dt` seconds and return the parameter values to apply.
     pub fn update<'a>(&mut self, dt: f32, rig: &'a Rig) -> Vec<(&'a str, Vec2)> {
-        let mut out = Vec::with_capacity(9);
         if dt <= 0.0 || !self.flags.enabled {
-            return out;
+            return Vec::new();
         }
         self.t += dt;
+        if rig.studio.is_some() {
+            return self.studio_pose(dt, rig);
+        }
+        let mut out = Vec::with_capacity(9);
 
         let channels = &rig.channels;
 
@@ -246,6 +249,70 @@ impl Motion {
         }
 
         out
+    }
+
+    fn studio_pose(&mut self, dt: f32, rig: &Rig) -> Vec<(&'static str, Vec2)> {
+        let t = self.t;
+        let tracking = self.flags.follow && self.pointer_active;
+        let target = if tracking { self.pointer } else { Vec2::ZERO };
+        self.head = smooth2(self.head, target, 8.5, dt);
+        let x = self.head.x;
+        let y = self.head.y;
+        // Fade the demo into cursor tracking without adding drift to a held pose.
+        self.pointer_weight = smooth_f32(self.pointer_weight, f32::from(!tracking), 8.5, dt);
+        let idle = self.pointer_weight;
+        let head = vec2(0.8 * x, 0.6 * y)
+            + idle
+                * vec2(
+                    (16.0 * (t * 0.92).sin() + 4.0 * (t * 0.37).sin()) / 30.0,
+                    8.0 * (t * 1.2).sin() / 30.0,
+                );
+        let body = vec2(9.5 * x / 15.0, 0.45 * y)
+            + idle * vec2(0.5 * (t * 0.92 - 0.35).sin(), 0.35 * (t * 1.2 - 0.4).sin());
+        let gaze =
+            vec2(0.88 * x, 0.75 * y) + idle * vec2(0.7 * (t * 1.35).sin(), 0.32 * (t * 0.85).sin());
+        let roll = -0.25 * x + idle * 0.25 * (t * 0.78).cos();
+        let lean = (-5.5 * x + idle * 5.2 * (t * 0.78 - 0.32).cos()) / 12.0;
+        let left = -0.14 * x + 0.08 * y + idle * 0.2 * (t * 1.15).sin();
+        let right = 0.14 * x + 0.08 * y + idle * 0.2 * (t * 1.15 + 0.6).sin();
+        let blink = self.studio_blink(dt);
+        let mut values = vec![
+            ("Head:: Yaw-Pitch", head),
+            ("Head:: Roll", vec2(roll, 0.0)),
+            ("Body:: Yaw-Pitch", body),
+            ("Body:: Roll", vec2(lean, 0.0)),
+            ("Body:: Left Arm", vec2(left, 0.0)),
+            ("Body:: Right Arm", vec2(right, 0.0)),
+            ("Eye:: Gaze", gaze),
+            ("Eye:: Left:: Blink", vec2(blink, 0.0)),
+            ("Eye:: Right:: Blink", vec2(blink, 0.0)),
+            ("Breath", vec2(0.5 + 0.5 * (t * 1.82).sin(), 0.0)),
+        ];
+        values.retain(|(name, _)| rig.index_of(name).is_some());
+        values
+    }
+
+    fn studio_blink(&mut self, dt: f32) -> f32 {
+        if !self.flags.blink {
+            return 0.0;
+        }
+        self.next_blink -= dt;
+        if self.next_blink <= 0.0 {
+            self.blink_start = self.t;
+            self.next_blink = 0.19
+                + if self.rng.unit() < 0.16 {
+                    0.28
+                } else {
+                    3.4 * self.rng.range(0.65, 1.35)
+                };
+        }
+        let phase = (self.t - self.blink_start) / 0.19;
+        let fraction = if phase < 0.36 {
+            phase / 0.36
+        } else {
+            (1.0 - phase).max(0.0) / 0.64
+        };
+        (fraction * std::f32::consts::FRAC_PI_2).sin()
     }
 }
 
